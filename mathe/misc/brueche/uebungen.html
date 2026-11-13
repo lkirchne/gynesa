@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bruchrechnung">
+<title>Bruchrechnung – Klasse 6</title>
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=fredoka:500,600,700|inter:400,500,600,700|fira-mono:500,700&display=swap">
+<style>
+:root{
+  --ink:#0E2238; --blue:#004E92; --blue-2:#2A6FB0; --blue-l:#E4EEF8;
+  --green:#89BA17; --green-d:#4E7A06; --green-l:#EEF6DA;
+  --orange:#FF8E00; --orange-d:#AD5A00; --orange-l:#FFEBD2;
+  --muted:#5B6B7F; --line:#C9D4E2; --bg:#E6EDF5; --card:#fff;
+  --logo-bg:#fff;
+  --display:'Fredoka','Inter',system-ui,sans-serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'Fira Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+#wrap{position:fixed;inset:0;overflow:hidden;overflow:clip}
+body{font-family:var(--sans);color:var(--ink);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+
+/* Feste Bühne 1400 × 780, skaliert auf das Fenster (MacBook Air 13" / Smartboard) */
+#stage{position:absolute;left:0;top:0;width:var(--w,1400px);height:var(--h,780px);transform-origin:0 0;transform:translate(var(--x,0px),var(--y,0px)) scale(var(--s,1));display:grid;grid-template-rows:64px 1fr 30px}
+body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,label{user-select:none;-webkit-user-select:none}
+
+/* Kopfzeile */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;background:var(--blue);color:#fff;border-bottom:3px solid var(--ink)}
+.logo{display:flex;align-items:center;gap:14px;min-width:330px}
+.logo .school{height:34px;width:auto;display:block}
+.logo .sep{width:2px;height:34px;background:currentColor;opacity:.3;border-radius:1px}
+/* Kopfleiste: dunkle Varianten (Logo weiß) */
+[data-bar="blau"] .topbar{background:var(--blue)}
+[data-bar="tinte"] .topbar{background:var(--ink);border-bottom-color:var(--orange)}
+[data-bar="blau"] .logo .school,[data-bar="tinte"] .logo .school{filter:brightness(0) invert(1)}
+/* helle Varianten */
+[data-bar="weiss"] .topbar{background:#fff}
+[data-bar="hell"] .topbar{background:#D5E2F0}
+[data-bar="weiss"] .topbar,[data-bar="hell"] .topbar{color:var(--ink)}
+[data-bar="weiss"] .tab,[data-bar="hell"] .tab{color:var(--ink);opacity:.75}
+[data-bar="weiss"] .tab:hover,[data-bar="hell"] .tab:hover{background:rgba(0,78,146,.08);opacity:1}
+[data-bar="weiss"] .tab .opi,[data-bar="hell"] .tab .opi{background:#fff;border:2px solid var(--ink);color:var(--ink)}
+[data-bar="weiss"] .tab[aria-selected="true"],[data-bar="hell"] .tab[aria-selected="true"]{background:var(--blue);color:#fff;opacity:1}
+[data-bar="weiss"] .switch,[data-bar="hell"] .switch{color:var(--ink);border-color:rgba(14,34,56,.25)}
+[data-bar="weiss"] .switch .track,[data-bar="hell"] .switch .track{background:#C9D4E2}
+.logo-box-unused{width:42px;height:42px;border-radius:10px;background:var(--logo-bg);border:2px solid var(--ink);display:grid;place-items:center;overflow:hidden}
+.logo-box img{width:100%;height:100%;object-fit:contain}
+.logo-box svg{width:30px;height:30px}
+.logo h1{font:600 25px/1 var(--display);letter-spacing:.2px}
+.logo p{font-size:13px;opacity:.8;margin-top:3px}
+.tabs{display:flex;gap:8px}
+.tab{display:flex;align-items:center;gap:9px;padding:7px 15px 7px 8px;border:2px solid transparent;border-radius:14px;font:600 17px/1 var(--display);color:#fff;opacity:.85}
+.tab:hover{opacity:1;background:rgba(255,255,255,.1)}
+.tab .opi{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.18);font:700 24px/1 var(--display)}
+.tab[aria-selected="true"]{opacity:1;background:#fff;color:var(--ink);border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.tab .opi.dot{font-size:38px;padding-bottom:3px}
+.tab[aria-selected="true"] .opi{background:var(--orange);color:var(--ink);border:2px solid var(--ink)}
+.switch{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:999px;border:2px solid rgba(255,255,255,.4);font:600 15px/1 var(--display);color:#fff;min-width:200px;justify-content:flex-start}
+.switch .track{position:relative;width:48px;height:28px;border-radius:999px;background:rgba(255,255,255,.25);border:2px solid var(--ink);transition:background .2s}
+.switch .knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--ink);transition:left .2s}
+.switch[aria-checked="true"] .track{background:var(--green)}
+.switch[aria-checked="true"] .knob{left:22px}
+.switch small{display:block;font:500 11px/1.2 var(--sans);opacity:.8;margin-top:2px}
+
+/* Hauptbereich */
+main{display:grid;grid-template-columns:1fr 500px;grid-template-rows:auto minmax(0,1fr);gap:16px;padding:16px 22px 12px;min-height:0}
+#task{grid-column:1 / 3;grid-row:1}
+#vis{grid-column:1;grid-row:2}
+#steps{grid-column:2;grid-row:2}
+main.novis{grid-template-columns:1fr}
+main.novis #task{grid-column:1}
+main.novis #vis{display:none}
+main.novis #steps{grid-column:1;grid-row:2}
+
+.panel{background:var(--card);border:2px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:16px 20px;min-height:0;min-width:0;display:flex;flex-direction:column}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ph h2{font:600 22px/1.2 var(--display)}
+.label{font:600 12px/1 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+
+/* Segmentierte Auswahl */
+.seg{display:flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
+.seg button{padding:5px 12px;font:600 15px/1.1 var(--display);border-right:2px solid var(--ink);text-align:center}
+.seg button:last-child{border-right:0}
+.seg button small{display:block;font:500 11px/1.2 var(--sans);color:var(--muted);margin-top:2px}
+.seg button:hover{background:var(--blue-l)}
+.seg button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.seg button[aria-pressed="true"] small{color:rgba(255,255,255,.85)}
+.seg.small button{padding:6px 12px;font-size:14px;display:flex;align-items:center;gap:5px}
+.seg button:disabled{opacity:.5;background:#F1F4F8}
+.lock{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
+
+/* Brüche (HTML) */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 2px}
+.fr>span{padding:2px 5px;text-align:center;min-width:1em}
+.fr>span:first-child{border-bottom:.09em solid currentColor}
+.mx{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.w{font-size:1.18em;line-height:1}
+
+/* Aufgabe */
+.eq{display:flex;align-items:center;gap:12px;font:600 34px/1 var(--display)}
+.tile{display:flex;align-items:center;justify-content:center;min-width:76px;min-height:110px;padding:8px 12px;background:#fff;border:2.5px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
+.tile.x{background:var(--blue-l);color:var(--blue)}
+.tile.y{background:var(--green-l);color:var(--green-d)}
+.tile.y.sub{background:var(--orange-l);color:var(--orange-d)}
+.eq .op{font-size:38px;color:var(--ink);min-width:24px;text-align:center}
+.tile.ans{gap:8px;background:#FFF9EF;padding:10px 12px}
+.tile.ans.ok{background:var(--green-l);border-color:var(--green-d)}
+.tile.ans.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.tile input{font:700 28px/1 var(--mono);color:var(--ink);text-align:center;border:2px solid var(--line);border-radius:10px;background:#fff;outline:none;width:62px}
+.tile input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-l)}
+.tile input::placeholder{color:#C3CCD8}
+#in-w{height:62px;width:54px}
+.in-fr{display:flex;flex-direction:column;align-items:center;gap:5px}
+.in-fr input{height:44px}
+.in-fr .bar{width:70px;height:4px;border-radius:2px;background:var(--ink)}
+.task-head{display:flex;align-items:center;gap:24px}
+.task-head h2{min-width:250px}
+.levels{display:flex;align-items:center;gap:10px}
+.checks{display:flex;gap:18px;margin-left:auto}
+.eqbox{display:flex;justify-content:center;align-items:center;padding:14px 0 28px}
+.eqg{display:flex;align-items:center;gap:12px;font:600 34px/1 var(--display)}
+.eqg .lhs{display:flex;align-items:center;gap:12px}
+.eqg .tile{min-width:76px;min-height:110px;padding:8px 12px}
+.eqg .op{font-size:38px;min-width:22px;text-align:center}
+.eqg .op.sm{font-size:30px;min-width:16px}
+.slot{position:relative;display:flex;flex-direction:column;align-items:center}
+.slot .box{display:flex;align-items:center;gap:9px;min-height:110px;padding:8px 12px;border:2.5px solid var(--ink);border-radius:16px;background:#FFF9EF;box-shadow:0 4px 0 var(--ink)}
+.slot.ok .box{background:var(--green-l);border-color:var(--green-d)}
+.slot.bad .box{background:var(--orange-l);animation:shake .35s}
+.slot .rc{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);font:600 11px/1 var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap}
+.eqg input{font:700 26px/1 var(--mono);color:var(--ink);text-align:center;border:2px solid var(--line);border-radius:10px;background:#fff;outline:none;width:60px;height:40px}
+.eqg input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-l)}
+.eqg input[readonly]{background:transparent;border-color:transparent}
+.eqg .in-w{width:50px;height:56px;font-size:30px}
+.eqg .in-fr{gap:4px}
+.eqg .in-fr .bar{width:66px;height:4px}
+.grp{display:flex;align-items:center;gap:12px;overflow:hidden;max-width:0;opacity:0;padding:6px 2px 32px 0;margin:-6px 0 -32px -12px;transform:translateX(-14px);
+  transition:max-width .45s cubic-bezier(.2,.7,.2,1),margin-left .45s cubic-bezier(.2,.7,.2,1),opacity .3s ease .08s,transform .45s cubic-bezier(.2,.7,.2,1)}
+.grp.open{max-width:320px;margin-left:0;opacity:1;transform:none}
+.grp.open .box{animation:pop .45s ease .15s both}
+@keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.03)}100%{transform:none}}
+body.portrait #stage{grid-template-rows:auto 1fr 30px}
+body.portrait .topbar{flex-wrap:wrap;padding:10px 22px 12px;row-gap:10px}
+body.portrait .tabs{order:3;width:100%;justify-content:center}
+body.portrait main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1.15fr) minmax(0,.85fr)}
+body.portrait #task{grid-column:1}
+body.portrait #vis{grid-column:1;grid-row:2}
+body.portrait #steps{grid-column:1;grid-row:3}
+body.portrait main.novis{grid-template-rows:auto minmax(0,1fr)}
+body.portrait main.novis #steps{grid-row:2}
+body.portrait .task-head{flex-wrap:wrap;row-gap:12px}
+body.portrait .task-head h2{min-width:0}
+body.portrait .checks{margin-left:0}
+body.portrait .task-bottom{flex-wrap:wrap}
+body.portrait .task-bottom .fb{flex-basis:100%}
+body.portrait .actions{flex:1}
+body.portrait .actions .btn.primary{flex:1}
+@media (pointer:coarse){ .kbd-hint{display:none} .btn{padding:13px 18px} }
+.task-bottom{display:flex;align-items:center;gap:14px}
+.task-bottom .fb{flex:1;min-height:56px}
+.actions{display:flex;gap:10px}
+.actions .btn.primary{flex:none;min-width:190px}
+.rule{font-size:13.5px;color:var(--muted);text-align:center;max-width:420px}
+
+.fb{min-height:56px;padding:9px 14px;border:2px solid var(--line);border-radius:14px;font-size:14.5px;line-height:1.4;display:flex;align-items:center;gap:12px;background:#F6F9FC;color:var(--muted)}
+.fb .ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 19px/1 var(--display);border:2px solid var(--ink);background:#fff;color:var(--ink)}
+.fb.ok{background:var(--green-l);border-color:var(--green-d);color:var(--ink)}
+.fb.ok .ic{background:var(--green)}
+.fb.err{background:var(--orange-l);border-color:var(--orange-d);color:var(--ink)}
+.fb.err .ic{background:var(--orange)}
+.fb.warn{background:var(--blue-l);border-color:var(--blue);color:var(--ink)}
+.fb.warn .ic{background:#fff;color:var(--blue)}
+.fb .fr{font-size:14px}
+
+.btn{padding:11px 16px;border:2px solid var(--ink);border-radius:12px;background:#fff;font:600 16px/1 var(--display);box-shadow:0 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover:not(:disabled){background:var(--blue-l)}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.btn.primary{background:var(--orange);flex:1}
+.btn.primary:hover:not(:disabled){background:#FFA42E}
+.btn.go{background:var(--green)}
+.btn.go:hover:not(:disabled){background:#9CCB2C}
+.stats{display:flex;gap:10px}
+.chip{display:flex;align-items:baseline;gap:6px;padding:5px 11px;border:2px solid var(--ink);border-radius:999px;font:600 14px/1 var(--display);background:#fff}
+.chip b{font:700 18px/1 var(--display);color:var(--blue)}
+.chip.streak b{color:var(--orange-d)}
+.check{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;user-select:none}
+.check input{width:18px;height:18px;accent-color:var(--blue)}
+
+/* Visualisierung */
+#vis .ph{margin-bottom:6px}
+#vis-svg{flex:1;min-height:0;width:100%;display:block}
+.cap{min-height:48px;padding:8px 14px;border-radius:12px;background:#F6F9FC;border:2px solid var(--line);font-size:15px;line-height:1.75}
+.cap .fr{font-size:13.5px}
+.cap b{font-weight:700}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:14px;border:2px solid var(--ink);border-radius:3px;vertical-align:-2px;margin-right:5px}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.anim{animation:fade .35s ease both}
+
+/* Rechenweg */
+#steps{padding:12px 18px}
+#steps .ph{margin-bottom:8px}
+.steps{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;min-height:0;overflow:auto}
+.st{padding:6px 11px 8px;border:2px solid var(--line);border-radius:12px;background:#fff;animation:fade .35s ease both}
+.st .label{display:block;margin-bottom:5px;font-size:10.5px}
+.st .m{font:600 19px/1 var(--display);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.st .m .fr{font-size:17px}
+main.novis .st{padding:9px 14px 11px}
+main.novis .st .m{font-size:24px}
+main.novis .st .m .fr{font-size:21px}
+main.novis .steps{gap:12px}
+.st.res{border-color:var(--ink);background:var(--green-l);box-shadow:0 3px 0 var(--ink)}
+.empty{color:var(--muted);font-size:15px;line-height:1.5;max-width:520px}
+
+/* Fußzeile */
+footer{display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:12px;color:var(--muted)}
+footer a{color:var(--blue);text-decoration:none;font-weight:600}
+footer a:hover{text-decoration:underline}
+kbd{font:600 11px/1 var(--mono);padding:2px 5px;border:1.5px solid var(--line);border-radius:4px;background:#fff}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<!-- Farbe der Kopfleiste: data-bar="weiss" | "hell" | "tinte" | "blau" -->
+<body data-bar="hell">
+<div id="wrap"><div id="stage">
+
+<header class="topbar">
+  <div class="logo">
+    <img class="school" src="data:image/png;base64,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" alt="Gymnasium Neue Sandkaul">
+    <span class="sep" aria-hidden="true"></span>
+    <div><h1>Bruchrechnung</h1><p>Mathematik · Klasse 6</p></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Rechenart wählen">
+    <button class="tab" role="tab" data-op="add" title="Taste 1"><span class="opi">+</span>Addition</button>
+    <button class="tab" role="tab" data-op="sub" title="Taste 2"><span class="opi">−</span>Subtraktion</button>
+    <button class="tab" role="tab" data-op="mul" title="Taste 3"><span class="opi dot">·</span>Multiplikation</button>
+    <button class="tab" role="tab" data-op="div" title="Taste 4"><span class="opi">:</span>Division</button>
+  </nav>
+  <button class="switch" id="vis-toggle" role="switch" aria-checked="true" title="Taste V">
+    <span class="track"><span class="knob"></span></span>
+    <span>Visualisierung<small id="vis-state">eingeschaltet</small></span>
+  </button>
+</header>
+
+<main id="main">
+  <!-- Aufgabe -->
+  <section class="panel" id="task" aria-label="Aufgabe">
+    <div class="task-head">
+      <h2 id="verb">Addiere die Brüche:</h2>
+      <div class="levels"><span class="label">Stufe</span><div class="seg" id="lvl-seg"></div></div>
+      <div class="checks"><label class="check"><input type="checkbox" id="inter" checked> Zwischenschritte</label><label class="check"><input type="checkbox" id="mixed-req" checked> Gemischte Zahl verlangen</label></div>
+      <span class="label" id="task-no"></span>
+    </div>
+    <div class="eqbox">
+      <div class="eqg" id="eq"></div>
+      
+    </div>
+    <div class="task-bottom">
+      <div class="fb" id="fb" aria-live="polite"><span class="ic">?</span><span id="fb-text"></span></div>
+      <div class="actions">
+        <button class="btn primary" id="btn-check">Prüfen</button>
+        <button class="btn" id="btn-solve" hidden>Lösung zeigen</button>
+        <button class="btn" id="btn-new">Neue Aufgabe</button>
+      </div>
+      <div class="stats">
+        <span class="chip">Gelöst <b id="s-solved">0</b></span>
+        <span class="chip streak">Serie <b id="s-streak">0</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Visualisierung -->
+  <section class="panel" id="vis" aria-label="Visualisierung">
+    <div class="ph"><h2>Visualisierung</h2><div class="seg small" id="step-seg"></div></div>
+    <svg id="vis-svg" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bruchdarstellung"></svg>
+    <div class="cap" id="vis-cap"></div>
+  </section>
+
+  <!-- Rechenweg -->
+  <section class="panel" id="steps" aria-label="Rechenweg">
+    <div class="ph"><h2>Rechenweg</h2></div>
+    <div class="steps" id="steps-body"></div>
+  </section>
+</main>
+
+<footer>
+  <span>Code: MIT · Inhalte: CC BY-SA 4.0 · <a href="https://github.com/lkirchne/" target="_blank" rel="noopener">github.com/lkirchne</a><span class="kbd-hint"> · <kbd>1</kbd>–<kbd>4</kbd> Rechenart · <kbd>V</kbd> Visualisierung · <kbd>N</kbd> neue Aufgabe</span></span>
+  <span>mit freundlicher Unterstützung von Claude Opus 5.5 :)</span>
+</footer>
+</div></div>
+
+<script>
+/* ================= Grundlagen ================= */
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const MINUS = '−';
+const C = { ink:'#0E2238', blue:'#004E92', blueF:'#86B2DE', green:'#89BA17', greenD:'#4E7A06', greenF:'#B3D65A', greenF2:'#D9EBA6',
+            orange:'#FF8E00', orangeD:'#AD5A00', orangeF:'#FFBE6E', muted:'#5B6B7F' };
+
+const OPS = {
+  add:{ sym:'+', verb:'Addiere die Brüche:', lv:[['1','Nenner sind Vielfache'],['2','beliebige Nenner'],['3','gemischte Zahlen']], steps:['Brüche','Gleichnamig','Ergebnis'] },
+  sub:{ sym:MINUS, verb:'Subtrahiere die Brüche:', lv:[['1','Nenner sind Vielfache'],['2','beliebige Nenner'],['3','gemischte Zahlen']], steps:['Brüche','Gleichnamig','Ergebnis'] },
+  mul:{ sym:'·', verb:'Multipliziere:', lv:[['1','Bruch · ganze Zahl'],['2','zwei Brüche'],['3','gemischte Zahlen']], steps:['Faktoren','Raster','Ergebnis'] },
+  div:{ sym:':', verb:'Dividiere:', lv:[['1','Bruch und ganze Zahl'],['2','zwei Brüche'],['3','gemischte Zahlen']], steps:['Brüche','Gleichnamig','Wie oft?'] }
+};
+const ORDER = ['add','sub','mul','div'];
+const st = { op:'add', vis:true, mixed:true, inter:true, lvl:{add:1,sub:1,mul:1,div:1}, task:{}, count:{add:0,sub:0,mul:0,div:0}, solved:0, streak:0 };
+
+const gcd = (a,b) => { a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a; };
+const lcm = (a,b) => a / gcd(a,b) * b;
+const ri = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+function prop(d){ const o=[]; for(let a=1;a<d;a++) if(gcd(a,d)===1) o.push(a); return pick(o); }
+const mk = (w,a,b) => ({w,a,b});
+const N = o => o.w*o.b + o.a;          // Zähler als unechter Bruch
+const V = o => N(o)/o.b;               // Wert
+
+/* ================= HTML-Bausteine ================= */
+const F = (n,d,cls='') => `<span class="fr ${cls}"><span>${n}</span><span>${d}</span></span>`;
+function opHTML(o){
+  if(o.a===0) return `<span class="w">${o.w}</span>`;
+  return `<span class="mx">${o.w?`<span class="w">${o.w}</span>`:''}${F(o.a,o.b)}</span>`;
+}
+function valHTML(n,d){ // gekürzter Wert als gemischte Zahl
+  const g=gcd(n,d); n/=g; d/=g;
+  if(d===1) return `<span class="w">${n}</span>`;
+  const w=Math.floor(n/d), r=n%d;
+  return `<span class="mx">${w?`<span class="w">${w}</span>`:''}${F(r,d)}</span>`;
+}
+const symHTML = op => `<span>${OPS[op].sym}</span>`;
+
+/* ================= Aufgaben erzeugen ================= */
+function genOnce(op,l){
+  let x,y;
+  if(op==='add'||op==='sub'){
+    if(l===1){ const b=ri(2,6), d=b*pick([2,3,4]); if(d>12) return null; x=mk(0,prop(b),b); y=mk(0,prop(d),d); if(Math.random()<.5) [x,y]=[y,x]; }
+    else if(l===2){ const D=[2,3,4,5,6,8,9,10,12], b=pick(D), d=pick(D); if(b===d||lcm(b,d)>36||lcm(b,d)===Math.max(b,d)) return null; x=mk(0,prop(b),b); y=mk(0,prop(d),d); }
+    else { const D=[2,3,4,5,6,8,10,12], b=pick(D), d=pick(D); if(b===d||lcm(b,d)>12) return null; x=mk(ri(1,3),prop(b),b); y=mk(ri(0,2),prop(d),d); }
+    if(op==='sub'){ if(N(x)*y.b===N(y)*x.b) return null; if(V(x)<V(y)) [x,y]=[y,x]; }
+  } else if(op==='mul'){
+    if(l===1){ const b=ri(2,8); x=mk(0,prop(b),b); y=mk(ri(2,5),0,1); if(Math.random()<.5) [x,y]=[y,x]; }
+    else if(l===2){ const b=ri(2,10), d=ri(2,10); if(b*d>60) return null; x=mk(0,prop(b),b); y=mk(0,prop(d),d); }
+    else { const b=ri(2,6), d=ri(2,6); x=mk(ri(1,2),prop(b),b); y=mk(ri(0,2),prop(d),d); if(Math.random()<.5) [x,y]=[y,x]; }
+  } else {
+    if(l===1){
+      const b=ri(2,8);
+      if(Math.random()<.7){ x=mk(0,prop(b),b); y=mk(ri(2,5),0,1); }       // Bruch : ganze Zahl
+      else { if(b>6) return null; x=mk(ri(1,4),0,1); y=mk(0,prop(b),b); } // ganze Zahl : Bruch
+    }
+    else if(l===2){ const b=ri(2,10), d=ri(2,10); if(lcm(b,d)>30) return null; x=mk(0,prop(b),b); y=mk(0,prop(d),d); if(N(x)*y.b===N(y)*x.b) return null; }
+    else { const b=ri(2,6), d=ri(2,6); if(lcm(b,d)>12) return null; x=mk(ri(1,3),prop(b),b); y=mk(ri(0,2),prop(d),d); }
+    const q=V(x)/V(y); if(q>8) return null;
+  }
+  const r=result(op,x,y); if(r.n<=0) return null;
+  return { op, l, x, y, r, tries:0, done:false, shown:false, step:0 };
+}
+function result(op,x,y){
+  const a=N(x), b=x.b, c=N(y), d=y.b; let n,m;
+  if(op==='add'){ n=a*d+c*b; m=b*d; }
+  else if(op==='sub'){ n=a*d-c*b; m=b*d; }
+  else if(op==='mul'){ n=a*c; m=b*d; }
+  else { n=a*d; m=b*c; }
+  const g=gcd(n,m); return { n:n/g, d:m/g };
+}
+const sameTask = (s,t) => s && N(s.x)===N(t.x) && s.x.b===t.x.b && N(s.y)===N(t.y) && s.y.b===t.y.b;
+function gen(op,l){
+  const prev=st.task[op], big=Math.random()<.5;   // Ergebnis mal größer, mal kleiner als 1
+  for(let i=0;i<800;i++){ const t=genOnce(op,l); if(t && !sameTask(prev,t) && (t.r.n>t.r.d)===big) return t; }
+  for(let i=0;i<800;i++){ const t=genOnce(op,l); if(t && !sameTask(prev,t)) return t; }
+  return genOnce(op,l) || gen(op,l);
+}
+
+/* ================= Rechenweg ================= */
+function steps(t){
+  const op=t.op, s=symHTML(op), x=t.x, y=t.y;
+  const a=N(x), b=x.b, c=N(y), d=y.b, rows=[];
+  const conv = x.w>0 || y.w>0;
+  if(conv){
+    const parts=[];
+    if(x.w>0) parts.push(`${opHTML(x)} = ${F(a,b)}`);
+    if(y.w>0) parts.push(`${opHTML(y)} = ${F(c,d)}`);
+    rows.push({ cap: (x.a===0||y.a===0) && !(x.w&&x.a)&&!(y.w&&y.a) ? 'Ganze Zahl als Bruch' : 'In unechte Brüche umwandeln', m: parts.join('<span style="margin:0 6px">;</span>') });
+  }
+  let n, m;
+  if(op==='add'||op==='sub'){
+    const h=lcm(b,d), A=a*h/b, Cc=c*h/d;
+    if(b!==d) rows.push({ cap:`Gleichnamig machen (Hauptnenner ${h})`, m:`${F(a,b)} ${s} ${F(c,d)} = ${F(A,h)} ${s} ${F(Cc,h)}` });
+    n = op==='add' ? A+Cc : A-Cc; m=h;
+    rows.push({ cap: op==='add' ? 'Zähler addieren, Nenner bleibt' : 'Zähler subtrahieren, Nenner bleibt',
+                m:`${F(A,h)} ${s} ${F(Cc,h)} = ${F(`${A} ${OPS[op].sym} ${Cc}`,h)} = ${F(n,h)}` });
+  } else if(op==='mul'){
+    n=a*c; m=b*d;
+    rows.push({ cap:'Zähler · Zähler, Nenner · Nenner', m:`${F(a,b)} · ${F(c,d)} = ${F(`${a} · ${c}`,`${b} · ${d}`)} = ${F(n,m)}` });
+  } else {
+    rows.push({ cap:'Mit dem Kehrwert multiplizieren', m:`${F(a,b)} : ${F(c,d)} = ${F(a,b)} · ${F(d,c)}` });
+    n=a*d; m=b*c;
+    rows.push({ cap:'Zähler · Zähler, Nenner · Nenner', m:`${F(a,b)} · ${F(d,c)} = ${F(`${a} · ${d}`,`${b} · ${c}`)} = ${F(n,m)}` });
+  }
+  const g=gcd(n,m);
+  if(g>1){
+    rows.push({ cap:`Kürzen mit ${g}`, m:`${F(n,m)} = ${m/g===1 ? `<span class="w">${n/g}</span>` : F(n/g,m/g)}` });
+    n/=g; m/=g;
+  }
+  if(m>1 && n>m) rows.push({ cap:'Als gemischte Zahl schreiben', m:`${F(n,m)} = ${valHTML(n,m)}` });
+  rows.push({ cap:'Ergebnis', m:`${opHTML(x)} ${s} ${opHTML(y)} = ${valHTML(t.r.n,t.r.d)}`, res:true });
+  return rows;
+}
+function renderSteps(){
+  const t=cur(), box=$('steps-body');
+  if(!t.done && !t.shown){
+    box.innerHTML = `<p class="empty">Der Rechenweg erscheint, sobald die Aufgabe gelöst ist${st.vis?'':' oder du „Lösung zeigen“ wählst'}.${st.vis?' Die Visualisierung zeigt dir schon vorher, wie du vorgehen kannst.':''}</p>`;
+    return;
+  }
+  box.innerHTML = steps(t).map((r,i)=>`<div class="st${r.res?' res':''}" style="animation-delay:${i*90}ms"><span class="label">${r.cap}</span><div class="m">${r.m}</div></div>`).join('');
+}
+
+/* ================= Prüfen ================= */
+const eqv = (n1,d1,n2,d2) => n1*d2===n2*d1;
+function diagnose(t,un,ud){
+  const x=t.x, y=t.y, a=N(x), b=x.b, c=N(y), d=y.b, mixed=x.w>0||y.w>0;
+  const cand=[];
+  const add=(n,m,msg)=>{ if(m>0 && n>0 && !eqv(n,m,t.r.n,t.r.d)) cand.push([n,m,msg]); };
+  const NOTSAME='Die Nenner sind verschieden. Mache die Brüche zuerst gleichnamig, erst dann darfst du die Zähler verrechnen.';
+  if(t.op==='add'){
+    add(a+c,b+d,'Du hast Zähler plus Zähler und Nenner plus Nenner gerechnet. Bei der Addition bleibt der gemeinsame Nenner gleich.');
+    if(b!==d){ add(a+c,b,NOTSAME); add(a+c,d,NOTSAME); add(a+c,b*d,'Der gemeinsame Nenner stimmt, aber die Zähler müssen beim Erweitern mitmultipliziert werden.'); add(a+c,lcm(b,d),'Der Hauptnenner stimmt, aber die Zähler müssen beim Erweitern mitmultipliziert werden.'); }
+    add(a*d-c*b,b*d,'Das ist die Differenz. Hier sollst du addieren.');
+  } else if(t.op==='sub'){
+    if(b!==d){ add(a-c,b-d,'Du hast Zähler minus Zähler und Nenner minus Nenner gerechnet. Der gemeinsame Nenner bleibt gleich.'); add(a-c,b,NOTSAME); add(a-c,d,NOTSAME); add(a-c,lcm(b,d),'Der Hauptnenner stimmt, aber die Zähler müssen beim Erweitern mitmultipliziert werden.'); add(a-c,b*d,'Der gemeinsame Nenner stimmt, aber die Zähler müssen beim Erweitern mitmultipliziert werden.'); }
+    add(a*d+c*b,b*d,'Das ist die Summe. Hier sollst du subtrahieren.');
+  } else if(t.op==='mul'){
+    add(a*d,b*c,'Das wäre die Division (mit dem Kehrwert). Beim Multiplizieren rechnest du Zähler · Zähler und Nenner · Nenner.');
+    if(b===d && b>1) add(a*c,b,'Beim Multiplizieren wird auch der Nenner multipliziert. Er bleibt nicht einfach stehen.');
+    add(a*d+c*b,b*d,'Das ist die Summe. Hier sollst du multiplizieren.');
+    if(mixed && x.a && y.a) add(x.w*y.w*x.b*y.b + x.a*y.a, x.b*y.b, 'Du hast Ganze · Ganze und Bruch · Bruch gerechnet. Wandle gemischte Zahlen zuerst in unechte Brüche um.');
+  } else {
+    add(a*c,b*d,'Du hast multipliziert. Beim Dividieren multiplizierst du mit dem Kehrwert des zweiten Bruchs.');
+    add(b*c,a*d,'Du hast den ersten Bruch umgedreht. Umgedreht wird der zweite Bruch (der Divisor).');
+  }
+  for(const [n,m,msg] of cand) if(eqv(un,ud,n,m)) return msg;
+  return null;
+}
+function tip(op){
+  if(op==='add'||op==='sub') return 'Tipp: Mache die Brüche zuerst gleichnamig.' + (st.vis?' Schau dir in der Visualisierung „Gleichnamig“ an.':'');
+  if(op==='mul') return 'Tipp: Zähler · Zähler, Nenner · Nenner. Gemischte Zahlen vorher in unechte Brüche umwandeln.' + (st.vis?' Das „Raster“ zeigt die Kästchen.':'');
+  return 'Tipp: Multipliziere mit dem Kehrwert des zweiten Bruchs.';
+}
+function fb(kind,text){
+  const ic={ok:'✓',err:'!',warn:'i',info:'?'}[kind];
+  $('fb').className='fb '+(kind==='info'?'':kind);
+  $('fb').querySelector('.ic').textContent=ic;
+  $('fb-text').innerHTML=text;
+}
+
+/* Zeilen der Aufgabe: Zwischenschritte + Ergebnis */
+const hasMixed = t => t.x.w>0 || t.y.w>0;
+function rowSpecs(t){
+  const r=[];
+  if(st.inter){
+    const conv = hasMixed(t), nat = t.x.a===0 || t.y.a===0;
+    if(t.op==='add'||t.op==='sub') r.push({k:'r1',pair:true,sym:OPS[t.op].sym,cap:conv?'unechte Brüche, gleichnamig':'gleichnamig machen'});
+    else if(t.op==='div') r.push({k:'r1',pair:true,sym:'·',cap:(nat?'ganze Zahl als Bruch':conv?'unechte Brüche':'')+(conv?', ':'')+(conv?'Kehrwert':'mit dem Kehrwert')});
+    else if(conv) r.push({k:'r1',pair:true,sym:'·',cap:nat?'ganze Zahl als Bruch':'unechte Brüche'});
+    r.push({k:'r2',cap:t.op==='add'?'Zähler addieren':t.op==='sub'?'Zähler subtrahieren':'multiplizieren'});
+  }
+  r.push({k:'r3',fin:true,cap:st.mixed?'kürzen, umwandeln':'kürzen'});
+  return r;
+}
+function rd(p){
+  const ni=$(p+'-n'), di=$(p+'-d'); if(!ni) return undefined;
+  const ns=ni.value.trim(), ds=di.value.trim();
+  if(!ns&&!ds) return null; if(!ns||!ds) return 'half'; if(+ds===0) return 'zero';
+  return { n:+ns, d:+ds };
+}
+const isFr = v => v && typeof v==='object';
+const finalForm = (n,d) => d!==1 && gcd(n,d)===1 && (n<d || !st.mixed);
+function mark(k,cls){
+  const s=$('slot-'+k); if(!s) return;
+  s.classList.remove('ok','bad');
+  if(cls){ void s.offsetWidth; s.classList.add(cls); }
+}
+
+function checkRow1(t){
+  const p=rd('r1-a'), q=rd('r1-b');
+  if(!isFr(p)&&p!=='zero' || !isFr(q)&&q!=='zero') return ['Fülle in der ersten Zeile beide Brüche vollständig aus (Zähler und Nenner).','info'];
+  if(p==='zero'||q==='zero') return ['Ein Nenner darf nicht 0 sein.','err'];
+  const X={n:N(t.x),d:t.x.b}, Y={n:N(t.y),d:t.y.b}, fx=opHTML(t.x), fy=opHTML(t.y);
+  const noWhole=(fr,o,f)=> o.w>0 && o.a>0 && eqv(fr.n,fr.d,o.a,o.b) ? `Bei ${f} fehlen die Ganzen. Wandle die gemischte Zahl in einen unechten Bruch um: Ganze · Nenner + Zähler.` : null;
+  const natHint=(o,f)=> o.a===0 ? `Eine ganze Zahl schreibst du als Bruch mit dem Nenner 1: ${f} = ${F(o.w,1)}.` : null;
+  if(t.op==='add'||t.op==='sub'){
+    for(const [fr,o,f,Z,nm] of [[p,t.x,fx,X,'erste'],[q,t.y,fy,Y,'zweite']]){
+      if(!eqv(fr.n,fr.d,Z.n,Z.d)) return [noWhole(fr,o,f) || (fr.d%Z.d===0
+        ? `Der ${nm} Bruch hat beim Erweitern seinen Wert verändert. Multipliziere Zähler <b>und</b> Nenner von ${f} mit derselben Zahl.`
+        : `${fr.d} ist kein Vielfaches von ${Z.d}. Auf diesen Nenner kannst du ${f} nicht erweitern.`),'err'];
+    }
+    if(p.d!==q.d) return [`Die Nenner sind noch verschieden (${p.d} und ${q.d}). Gleichnamig heißt: gleicher Nenner. Suche ein gemeinsames Vielfaches von ${X.d} und ${Y.d}.`,'err'];
+    const h=lcm(X.d,Y.d);
+    t.note = p.d!==h ? ` Mit dem Hauptnenner ${h} wären die Zahlen kleiner geblieben.` : '';
+  } else if(t.op==='mul'){
+    if(!eqv(p.n,p.d,X.n,X.d)) return [noWhole(p,t.x,fx)||natHint(t.x,fx)||`Der erste Bruch stimmt nicht. ${fx} als unechter Bruch: Ganze · Nenner + Zähler.`,'err'];
+    if(!eqv(q.n,q.d,Y.n,Y.d)) return [noWhole(q,t.y,fy)||natHint(t.y,fy)||`Der zweite Bruch stimmt nicht. ${fy} als unechter Bruch: Ganze · Nenner + Zähler.`,'err'];
+  } else {
+    if(eqv(p.n,p.d,X.d,X.n) && eqv(q.n,q.d,Y.n,Y.d)) return ['Umgedreht wird nur der <b>zweite</b> Bruch. Der erste bleibt stehen.','err'];
+    if(!eqv(p.n,p.d,X.n,X.d)) return [noWhole(p,t.x,fx)||`Der erste Bruch bleibt beim Dividieren unverändert. ${hasMixed(t)?'Schreibe ihn als unechten Bruch.':''}`,'err'];
+    if(eqv(q.n,q.d,Y.n,Y.d)) return [`Fast! Den zweiten Bruch musst du noch umdrehen: Der Kehrwert von ${F(Y.n,Y.d)} ist ${F(Y.d,Y.n)}.`,'err'];
+    if(!eqv(q.n,q.d,Y.d,Y.n)) return [t.y.w>0 && eqv(q.n,q.d,t.y.b,t.y.a)
+      ? `Wandle ${fy} zuerst in einen unechten Bruch um und drehe erst dann um.`
+      : t.y.a===0 ? `${fy} = ${F(t.y.w,1)}. Der Kehrwert davon ist ${F(1,t.y.w)}.` : `Rechts muss der Kehrwert von ${fy} stehen.`,'err'];
+  }
+  return null;
+}
+function checkRow2(t){
+  const r=rd('r2');
+  if(!isFr(r) && r!=='zero') return ['Fasse in der zweiten Zeile zu einem Bruch zusammen (Zähler und Nenner).','info'];
+  if(r==='zero') return ['Der Nenner darf nicht 0 sein.','err'];
+  if(eqv(r.n,r.d,t.r.n,t.r.d)) return null;
+  const p=rd('r1-a'), q=rd('r1-b');
+  if(isFr(p)&&isFr(q)){
+    if((t.op==='add'||t.op==='sub') && r.d===p.d+q.d) return ['Den Nenner nicht addieren! Bei gleichnamigen Brüchen bleibt der Nenner gleich, nur die Zähler werden verrechnet.','err'];
+    if((t.op==='add'||t.op==='sub') && r.d===p.d) return [`Der Nenner ${r.d} stimmt, aber der Zähler nicht. ${t.op==='add'?'Addiere':'Subtrahiere'} die beiden Zähler aus der ersten Zeile.`,'err'];
+    if((t.op==='mul'||t.op==='div') && eqv(r.n,r.d,p.n*q.n,p.d+q.d)) return ['Beim Multiplizieren werden auch die Nenner multipliziert, nicht addiert.','err'];
+    if((t.op==='mul'||t.op==='div')) return [`Multipliziere die Zähler (${p.n} · ${q.n}) und die Nenner (${p.d} · ${q.d}) aus der ersten Zeile.`,'err'];
+  }
+  return [diagnose(t,r.n,r.d) || 'Die zweite Zeile stimmt noch nicht. '+tip(t.op),'err'];
+}
+function checkFinal(t){
+  const ws=$('in-w').value.trim(), ns=$('in-n').value.trim(), ds=$('in-d').value.trim();
+  if(!ws && !ns && !ds){
+    const r = st.inter ? rd('r2') : null;
+    if(isFr(r) && finalForm(r.n,r.d)){ $('in-n').value=r.n; $('in-d').value=r.d; return null; }
+    if(isFr(r) && r.d===1){ $('in-w').value=r.n; return null; }
+    return [st.inter ? `Jetzt noch die letzte Zeile: Kürze${st.mixed?' und schreibe, falls möglich, als gemischte Zahl':''}.` : 'Gib zuerst dein Ergebnis ein.','info'];
+  }
+  if((ns&&!ds)||(!ns&&ds)) return ['Zähler und Nenner gehören zusammen. Fülle beide aus oder lass beide leer.','info'];
+  if(ds && +ds===0) return ['Der Nenner darf nicht 0 sein.','err'];
+  const w=ws?+ws:0, n=ns?+ns:0, d=ds?+ds:1, un=w*d+n, ud=d;
+  if(eqv(un,ud,t.r.n,t.r.d)){
+    if(ns){
+      if(n===0) return [`Der Wert stimmt! Den Bruchteil ${F(0,d)} kannst du weglassen.`,'warn'];
+      if(d===1) return [`Der Wert stimmt! Ein Bruch mit Nenner 1 ist eine ganze Zahl. Schreibe einfach ${w+n}.`,'warn'];
+      const g=gcd(n,d);
+      if(g>1) return [`Der Wert stimmt, aber ${F(n,d)} lässt sich noch kürzen (durch ${g}).`,'warn'];
+      if(n>=d && (st.mixed || w>0)) return [`Der Wert stimmt! ${F(n,d)} ist größer als ein Ganzes. Schreibe das Ergebnis als gemischte Zahl.`,'warn'];
+    }
+    return null;
+  }
+  if(st.inter){
+    const r=rd('r2');
+    if(isFr(r) && w>0 && w!==Math.floor(r.n/r.d))
+      return [`Beim Umwandeln ist etwas schiefgegangen. Wie oft passt ${r.d} in ${r.n}? Das sind die Ganzen, der Rest ist der neue Zähler.`,'err'];
+    return ['Die letzte Zeile hat nicht denselben Wert wie die Zeile darüber. Beim Kürzen teilst du Zähler <b>und</b> Nenner durch dieselbe Zahl.','err'];
+  }
+  return [diagnose(t,un,ud) || 'Das stimmt leider noch nicht. ' + tip(t.op),'err'];
+}
+function check(){
+  const t=cur();
+  if(t.done){ newTask(); return; }
+  for(const s of rowSpecs(t)){
+    if(s.k==='r3' && st.inter && !t.unlock3){
+      const r=rd('r2');
+      if(finalForm(r.n,r.d)) break;                       // schon fertig: keine letzte Zeile nötig
+      t.unlock3=true; openR3(true);
+      const g=gcd(r.n,r.d);
+      fb('ok', r.n%r.d===0 ? `Richtig! ${F(r.n,r.d)} ist eine ganze Zahl. Schreibe sie in die letzte Zeile.`
+        : r.n>r.d && st.mixed ? `Richtig! ${F(r.n,r.d)} ist ein unechter Bruch. ${g>1?'Kürze ihn und schreibe ihn':'Schreibe ihn'} in der letzten Zeile als gemischte Zahl.`
+        : `Richtig! Jetzt noch kürzen: Teile Zähler und Nenner durch dieselbe Zahl.`);
+      const inp=$('slot-r3').querySelector('input'); if(inp && matchMedia('(pointer:fine)').matches) inp.focus();
+      return;
+    }
+    const res = s.k==='r1' ? checkRow1(t) : s.k==='r2' ? checkRow2(t) : checkFinal(t);
+    if(res){
+      const [msg,kind]=res;
+      if(kind==='err'){
+        t.tries++; st.streak=0; stats(); mark(s.k,'bad');
+        fb('err', msg + (t.tries>=2 ? ' <b>Du kannst dir jetzt die Lösung anzeigen lassen.</b>' : ''));
+        $('btn-solve').hidden = t.tries<2;
+      } else { mark(s.k,null); fb(kind,msg); }
+      const inp=[...$('slot-'+s.k).querySelectorAll('input')].find(i=>!i.value) || $('slot-'+s.k).querySelector('input');
+      if(inp && matchMedia('(pointer:fine)').matches) inp.focus();
+      return;
+    }
+    mark(s.k,'ok');
+  }
+  solved(true);
+}
+function solved(byStudent){
+  const t=cur();
+  t.done=true;
+  rowSpecs(t).forEach(s=>mark(s.k,'ok'));
+  if(byStudent){
+    if(!t.shown){ st.solved++; st.streak++; }
+    const praise = st.streak>=5 ? `Stark, schon ${st.streak} richtig in Folge!` : pick(['Richtig!','Genau!','Sehr gut!','Stimmt!']);
+    fb('ok', `<b>${praise}</b> ${opHTML(t.x)} ${OPS[t.op].sym} ${opHTML(t.y)} = ${valHTML(t.r.n,t.r.d)}.${t.note||''} ${matchMedia('(pointer:coarse)').matches?'':' Weiter mit <kbd>Enter</kbd>.'}`);
+  }
+  stats();
+  $('btn-check').textContent='Nächste Aufgabe →';
+  $('btn-check').classList.add('go');
+  $('btn-solve').hidden=true;
+  $('eq').querySelectorAll('input').forEach(i=>i.readOnly=true);
+  t.step=2; renderVis(); renderSteps();
+}
+// Zeile 3 ein-/ausblenden (Animation über CSS-Klasse)
+document.addEventListener('focusin',()=>{ const w=$('wrap'); w.scrollTop=0; w.scrollLeft=0; });
+let r3Timer;
+function openR3(on){
+  const g=$('grp-r3'); if(!g) return;
+  g.classList.toggle('open',on);
+  if(on) g.removeAttribute('inert'); else g.setAttribute('inert','');
+}
+// Schon beim Tippen: Zähler ≥ Nenner in Zeile 2 -> unechter Bruch -> letzte Zeile einblenden
+function autoR3(){
+  clearTimeout(r3Timer);
+  const t=cur(); if(!st.inter || t.done) return;
+  const n=$('r2-n').value, d=$('r2-d').value;
+  const improper = st.mixed && n!=='' && d!=='' && +d>0 && +n>=+d;
+  if(improper){ if(!t.unlock3){ t.unlock3='auto'; openR3(true); } }
+  else if(t.unlock3==='auto'){ t.unlock3=false; openR3(false); }
+}
+function sol2of(t){ // ungekürztes Ergebnis der zweiten Zeile
+  const X={n:N(t.x),d:t.x.b}, Y={n:N(t.y),d:t.y.b};
+  if(t.op==='add'||t.op==='sub'){ const h=lcm(X.d,Y.d); return { n: X.n*h/X.d + (t.op==='add'?1:-1)*Y.n*h/Y.d, d:h }; }
+  if(t.op==='mul') return { n:X.n*Y.n, d:X.d*Y.d };
+  return { n:X.n*Y.d, d:X.d*Y.n };
+}
+function fillSolution(t){
+  const X={n:N(t.x),d:t.x.b}, Y={n:N(t.y),d:t.y.b}, set=(id,v)=>{ const e=$(id); if(e) e.value=v; };
+  let p,q,r;
+  if(t.op==='add'||t.op==='sub'){ const h=lcm(X.d,Y.d); p={n:X.n*h/X.d,d:h}; q={n:Y.n*h/Y.d,d:h}; r={n:t.op==='add'?p.n+q.n:p.n-q.n,d:h}; }
+  else if(t.op==='mul'){ p=X; q=Y; r={n:X.n*Y.n,d:X.d*Y.d}; }
+  else { p=X; q={n:Y.d,d:Y.n}; r={n:X.n*Y.d,d:X.d*Y.n}; }
+  set('r1-a-n',p.n); set('r1-a-d',p.d); set('r1-b-n',q.n); set('r1-b-d',q.d); set('r2-n',r.n); set('r2-d',r.d);
+  const R=t.r, w=Math.floor(R.n/R.d), rem=R.n%R.d;
+  if(R.d===1){ set('in-w',R.n); set('in-n',''); set('in-d',''); }
+  else if(st.mixed){ set('in-w',w||''); set('in-n',rem); set('in-d',R.d); }
+  else { set('in-w',''); set('in-n',R.n); set('in-d',R.d); }
+}
+function showSolution(){
+  const t=cur(); t.shown=true; st.streak=0;
+  fillSolution(t);
+  const r2=sol2of(t), g3=$('grp-r3'); if(g3 && !finalForm(r2.n,r2.d)) openR3(true);
+  fb('warn','So sieht die Lösung aus. Schau dir den Rechenweg genau an und versuche dann die nächste Aufgabe.');
+  solved(false);
+}
+function stats(){ $('s-solved').textContent=st.solved; $('s-streak').textContent=st.streak; }
+
+/* ================= Aufgabe anzeigen ================= */
+const cur = () => st.task[st.op];
+function newTask(){
+  st.task[st.op]=gen(st.op, st.lvl[st.op]);
+  st.count[st.op]++;
+  renderTask();
+}
+const frIn = p => `<div class="in-fr"><input id="${p}-n" inputmode="numeric" maxlength="4" aria-label="Zähler"><span class="bar"></span><input id="${p}-d" inputmode="numeric" maxlength="4" aria-label="Nenner"></div>`;
+function renderTask(){
+  const op=st.op, t=cur(), O=OPS[op];
+  $('verb').textContent=O.verb;
+  $('task-no').textContent=`Aufgabe ${st.count[op]}`;
+  $('lvl-seg').innerHTML=O.lv.map(([k,txt],i)=>`<button data-l="${i+1}" aria-pressed="${st.lvl[op]===i+1}">Stufe ${k}<small>${txt}</small></button>`).join('');
+  $('lvl-seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ st.lvl[op]=+b.dataset.l; newTask(); });
+  const specs=rowSpecs(t), one=specs.length===1, ycls = op==='sub' ? 'y sub' : 'y';
+  const sol2=sol2of(t), show3 = t.unlock3 || (t.done && !finalForm(sol2.n,sol2.d));
+  let h=`<div class="lhs"><div class="tile x">${opHTML(t.x)}</div><span class="op">${O.sym}</span><div class="tile ${ycls}">${opHTML(t.y)}</div></div>`;
+  specs.forEach((s,i)=>{
+    const box = s.pair ? `${frIn(s.k+'-a')}<span class="op sm">${s.sym}</span>${frIn(s.k+'-b')}`
+              : s.fin ? `<input id="in-w" class="in-w" inputmode="numeric" maxlength="3" aria-label="Ganze (leer lassen, wenn das Ergebnis kleiner als 1 ist)" placeholder=" " title="Ganze – leer lassen, wenn das Ergebnis kleiner als 1 ist">${frIn('in')}`
+              : frIn(s.k);
+    const grp = s.k==='r3' && !one;
+    h += `${grp?`<span class="grp${show3?' open':''}" id="grp-r3"${show3?'':' inert'}>`:''}<span class="op">=</span><div class="slot" id="slot-${s.k}"><div class="box">${box}</div>${one?'':`<span class="rc">${s.cap}</span>`}</div>${grp?'</span>':''}`;
+  });
+  $('eq').className='eqg';
+  $('eq').innerHTML=h;
+  $('eq').querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input',()=>{ inp.value=inp.value.replace(/\D/g,''); });
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); check(); } });
+    inp.setAttribute('enterkeyhint','done'); inp.setAttribute('autocomplete','off');
+  });
+  ['r2-n','r2-d'].forEach(id=>{ const e=$(id); if(e){ ['input','keyup'].forEach(ev=>e.addEventListener(ev,()=>{ clearTimeout(r3Timer); r3Timer=setTimeout(autoR3,180); })); e.addEventListener('blur',autoR3); } });
+  const rule = st.mixed ? 'Kürze und schreibe, falls möglich, als gemischte Zahl. Ist das Ergebnis kleiner als 1, bleibt das Feld für die Ganzen leer.' : 'Kürze das Ergebnis.';
+  const touch = matchMedia('(pointer:coarse)').matches;
+  fb('info', one ? `${rule} ${touch?'Tippe dann auf „Prüfen“.':'Mit <kbd>Tab</kbd> springst du zum nächsten Feld, mit <kbd>Enter</kbd> prüfst du.'}`
+                 : `Rechne Zeile für Zeile. ${touch?'Tippe dann auf „Prüfen“.':'Mit <kbd>Tab</kbd> springst du weiter, mit <kbd>Enter</kbd> prüfst du.'}`);
+  $('btn-check').textContent='Prüfen'; $('btn-check').classList.remove('go');
+  $('btn-solve').hidden=true;
+  if(t.done){
+    fillSolution(t);
+    specs.forEach(s=>mark(s.k,'ok'));
+    $('eq').querySelectorAll('input').forEach(i=>i.readOnly=true);
+    $('btn-check').textContent='Nächste Aufgabe →'; $('btn-check').classList.add('go');
+    fb('ok',`${opHTML(t.x)} ${O.sym} ${opHTML(t.y)} = ${valHTML(t.r.n,t.r.d)}. Weiter mit <kbd>Enter</kbd>.`);
+  } else if(t.tries>=2) $('btn-solve').hidden=false;
+  renderVis(); renderSteps();
+  if(matchMedia('(pointer:fine)').matches) setTimeout(()=>{ const f=$('eq').querySelector('input:not([readonly])'); if(f) f.focus(); },30);
+}
+
+/* ================= Visualisierung ================= */
+function el(tag,attrs,parent,text){
+  const e=document.createElementNS(NS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(text!=null) e.textContent=text;
+  if(parent) parent.appendChild(e);
+  return e;
+}
+const FONT = { 'font-family':'Fredoka, Inter, sans-serif', 'font-weight':600 };
+// Zahl/Bruch/gemischte Zahl als SVG; gibt Breite zurück
+function sNum(g,x,cy,w,n,d,color,size=26,anchor='start'){
+  const cw=size*.58;
+  const ww = w ? String(w).length*cw*1.18 + (n?6:0) : 0;
+  const fw = n ? Math.max(String(n).length,String(d).length)*cw + 12 : 0;
+  const tot=ww+fw, sx = anchor==='start'?x : anchor==='end'?x-tot : x-tot/2;
+  if(w) el('text',{...FONT,x:sx,y:cy+size*.42,'font-size':size*1.18,fill:color},g,w);
+  if(n){
+    const fx=sx+ww+fw/2;
+    el('text',{...FONT,x:fx,y:cy-6,'font-size':size,'text-anchor':'middle',fill:color},g,n);
+    el('line',{x1:fx-fw/2+2,x2:fx+fw/2-2,y1:cy,y2:cy,stroke:color,'stroke-width':2.6,'stroke-linecap':'round'},g);
+    el('text',{...FONT,x:fx,y:cy+size*.84+2,'font-size':size,'text-anchor':'middle',fill:color},g,d);
+  }
+  return tot;
+}
+function sText(g,x,y,txt,color=C.ink,size=28,anchor='middle'){ return el('text',{...FONT,x,y,'font-size':size,'text-anchor':anchor,fill:color},g,txt); }
+// Bruchstreifen: units Ganze, je sub Teile, fillFn(k) liefert Farbe des k-ten Teils
+function bar(g,x0,y,u,h,units,sub,fillFn,coarse){
+  el('rect',{x:x0+4,y:y+4,width:units*u,height:h,fill:C.ink},g);
+  el('rect',{x:x0,y,width:units*u,height:h,fill:'#fff'},g);
+  for(let k=0;k<units*sub;k++){ const f=fillFn(k); if(f) el('rect',{x:x0+k*u/sub,y,width:u/sub+.4,height:h,fill:f},g); }
+  const step = coarse ? sub/coarse : 0;
+  for(let i=0;i<units;i++) for(let j=1;j<sub;j++){
+    const xx=x0+(i+j/sub)*u, strong = coarse ? j%step===0 : true;
+    el('line',{x1:xx,y1:y,x2:xx,y2:y+h,stroke:C.ink,'stroke-width':strong?(coarse?2.2:1.6):1,'stroke-opacity':strong?.85:.45,'stroke-dasharray':strong?'':'4 3'},g);
+  }
+  for(let i=1;i<units;i++) el('line',{x1:x0+i*u,y1:y-4,x2:x0+i*u,y2:y+h+4,stroke:C.ink,'stroke-width':3.5},g);
+  el('rect',{x:x0,y,width:units*u,height:h,fill:'none',stroke:C.ink,'stroke-width':3},g);
+}
+const ceil = v => Math.max(1, Math.ceil(v-1e-9));
+
+function renderVis(){
+  const t=cur(), O=OPS[t.op];
+  if(t.step===2 && !t.done) t.step=1;
+  $('step-seg').innerHTML=O.steps.map((s,i)=>{ const lock=i===2&&!t.done; return `<button data-s="${i}" aria-pressed="${t.step===i}" ${lock?'disabled title="Erst nach dem Lösen sichtbar"':''}>${lock?'<svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>':''}${i+1} · ${s}</button>`; }).join('');
+  $('step-seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ t.step=+b.dataset.s; renderVis(); });
+  if(!st.vis) return;
+  const svg=$('vis-svg'); svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  const p=el('pattern',{id:'hatch',width:9,height:9,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('rect',{width:9,height:9,fill:'#FFE3BF'},p);
+  el('line',{x1:0,y1:0,x2:0,y2:9,stroke:C.orange,'stroke-width':4},p);
+  const g=el('g',{class:'anim'},svg);
+  const cap = t.op==='mul' ? visMul(g,t) : t.op==='div' ? visDiv(g,t) : visAddSub(g,t);
+  $('vis-cap').innerHTML=cap;
+  // Ausschnitt an den Inhalt anpassen, damit die Darstellung den Platz nutzt
+  const bb=g.getBBox(), m=14, w=Math.max(bb.width+2*m,560), h=Math.max(bb.height+2*m,170);
+  svg.setAttribute('viewBox',`${bb.x+bb.width/2-w/2} ${bb.y+bb.height/2-h/2} ${w} ${h}`);
+}
+
+function visAddSub(g,t){
+  const sub=t.op==='sub', step=t.step;
+  const a=N(t.x), b=t.x.b, c=N(t.y), d=t.y.b, h=lcm(b,d), A=a*h/b, Cc=c*h/d;
+  const xv=a/b, yv=c/d, rv = sub ? xv-yv : xv+yv;
+  const U=ceil(Math.max(xv,yv,xv+(sub?0:yv)));
+  const u=Math.min(230,520/U), x0=130, H=52, Y=[22,120,228], ref=step>=1;
+  const col2 = sub ? C.orangeF : C.greenF, ink2 = sub ? C.orangeD : C.greenD;
+  bar(g,x0,Y[0],u,H,ceil(xv), ref?h:b, k=>k<(ref?A:a)?C.blueF:null, ref&&h!==b?b:0);
+  sNum(g,112,Y[0]+H/2,t.x.w,t.x.a,t.x.b,C.blue,26,'end');
+  bar(g,x0,Y[1],u,H,ceil(yv), ref?h:d, k=>k<(ref?Cc:c)?col2:null, ref&&h!==d?d:0);
+  sNum(g,112,Y[1]+H/2,t.y.w,t.y.a,t.y.b,ink2,26,'end');
+  sText(g,22,Y[1]+H/2+11,OPS[t.op].sym,C.ink,34);
+  if(step>=2){
+    let xx=x0+ceil(xv)*u+18; sText(g,xx,Y[0]+H/2+10,'=',C.ink,28,'start'); sNum(g,xx+26,Y[0]+H/2,0,A,h,C.blue);
+    xx=x0+ceil(yv)*u+18; sText(g,xx,Y[1]+H/2+10,'=',C.ink,28,'start'); sNum(g,xx+26,Y[1]+H/2,0,Cc,h,ink2);
+  }
+  if(step>=2){
+    const units = sub ? ceil(xv) : ceil(xv+yv), R = sub ? A-Cc : A+Cc;
+    const gg=el('g',{class:'anim'},g);
+    bar(gg,x0,Y[2],u,H,units,h, k=> sub ? (k<A-Cc?C.blueF : k<A?'url(#hatch)':null) : (k<A?C.blueF : k<A+Cc?C.greenF:null), h>12&&b!==h?0:0);
+    sText(gg,112,Y[2]+H/2+10,'=',C.ink,34,'end');
+    const xx=x0+units*u+18; sText(gg,xx,Y[2]+H/2+10,'=',C.ink,28,'start'); sNum(gg,xx+26,Y[2]+H/2,0,R,h,C.ink);
+  }
+  // Text
+  const fx=opHTML(t.x), fy=opHTML(t.y);
+  if(step===0) return b===d
+    ? `Ein Streifen ist ein Ganzes. Beide Brüche haben schon dieselbe Einteilung in ${b}tel, die Teile sind also gleich groß.`
+    : `Ein Streifen ist ein Ganzes. Oben ${b}tel, unten ${d}tel: Die Teile sind <b>verschieden groß</b>. So kann man sie nicht direkt ${sub?'abziehen':'zusammenzählen'}.`;
+  if(step===1) return b===d
+    ? `Die Einteilung passt schon: Beide Streifen sind in ${h}tel geteilt. Jetzt kannst du die Teile ${sub?'abziehen':'zusammenzählen'}.`
+    : `Beide Streifen werden feiner geteilt, bis alle Teile gleich groß sind: in <b>${h}tel</b>. Zähle, wie viele ${h}tel jeweils gefärbt sind.`;
+  return sub
+    ? `Von ${A} Teilen werden ${Cc} weggenommen (schraffiert). Es bleiben <b>${A-Cc} von ${h}tel</b> übrig: ${F(A-Cc,h)}.`
+    : `Zusammen sind es <b>${A+Cc} Teile</b>, jedes ist ein ${h}tel: ${F(A+Cc,h)}.`;
+}
+
+function visMul(g,t){
+  const step=t.step, a=N(t.x), b=t.x.b, c=N(t.y), d=t.y.b;
+  const xv=a/b, yv=c/d, W=ceil(xv), Hh=ceil(yv);
+  const s=Math.min(236/Hh, 430/W), ox=210+(430-W*s)/2, oy=72;
+  el('rect',{x:ox+5,y:oy+5,width:W*s,height:Hh*s,fill:C.ink},g);
+  el('rect',{x:ox,y:oy,width:W*s,height:Hh*s,fill:'#fff'},g);
+  el('rect',{x:ox,y:oy,width:xv*s,height:Hh*s,fill:C.blueF,opacity:.75,style:'mix-blend-mode:multiply'},g);
+  el('rect',{x:ox,y:oy,width:W*s,height:yv*s,fill:C.greenF,opacity:.75,style:'mix-blend-mode:multiply'},g);
+  if(step>=2) el('rect',{x:ox,y:oy,width:xv*s,height:yv*s,fill:C.orangeF,class:'anim'},g);
+  // Einteilung
+  for(let i=1;i<W*b;i++){ if(i%b===0) continue; const xx=ox+i*s/b;
+    el('line',{x1:xx,y1:oy,x2:xx,y2:oy+Hh*s,stroke:C.ink,'stroke-width':1.3,'stroke-opacity':.6},g); }
+  for(let j=1;j<Hh*d;j++){ if(j%d===0) continue; const yy=oy+j*s/d;
+    if(step>=1) el('line',{x1:ox,y1:yy,x2:ox+W*s,y2:yy,stroke:C.ink,'stroke-width':1.3,'stroke-opacity':.6},g);
+    else { el('line',{x1:ox,y1:yy,x2:ox+14,y2:yy,stroke:C.ink,'stroke-width':2},g); el('line',{x1:ox+W*s-14,y1:yy,x2:ox+W*s,y2:yy,stroke:C.ink,'stroke-width':2},g); }
+  }
+  for(let i=1;i<W;i++) el('line',{x1:ox+i*s,y1:oy,x2:ox+i*s,y2:oy+Hh*s,stroke:C.ink,'stroke-width':3.5},g);
+  for(let j=1;j<Hh;j++) el('line',{x1:ox,y1:oy+j*s,x2:ox+W*s,y2:oy+j*s,stroke:C.ink,'stroke-width':3.5},g);
+  if(step>=2) el('rect',{x:ox,y:oy,width:xv*s,height:yv*s,fill:'none',stroke:C.orangeD,'stroke-width':4},g);
+  el('rect',{x:ox,y:oy,width:W*s,height:Hh*s,fill:'none',stroke:C.ink,'stroke-width':3},g);
+  // Maßlinien
+  const ty=oy-12;
+  el('line',{x1:ox,y1:ty,x2:ox+xv*s,y2:ty,stroke:C.blue,'stroke-width':4,'stroke-linecap':'round'},g);
+  el('line',{x1:ox,y1:ty-7,x2:ox,y2:ty+7,stroke:C.blue,'stroke-width':3},g);
+  el('line',{x1:ox+xv*s,y1:ty-7,x2:ox+xv*s,y2:ty+7,stroke:C.blue,'stroke-width':3},g);
+  sNum(g,ox+xv*s/2,ty-30,t.x.w,t.x.a,t.x.b,C.blue,22,'middle');
+  const lx=ox-14;
+  el('line',{x1:lx,y1:oy,x2:lx,y2:oy+yv*s,stroke:C.greenD,'stroke-width':4,'stroke-linecap':'round'},g);
+  el('line',{x1:lx-7,y1:oy,x2:lx+7,y2:oy,stroke:C.greenD,'stroke-width':3},g);
+  el('line',{x1:lx-7,y1:oy+yv*s,x2:lx+7,y2:oy+yv*s,stroke:C.greenD,'stroke-width':3},g);
+  sNum(g,lx-16,oy+yv*s/2,t.y.w,t.y.a,t.y.b,C.greenD,22,'end');
+  if(step>=2){
+    const xx=ox+W*s+22, cy=oy+Hh*s/2;
+    sText(g,xx,cy+10,'=',C.ink,28,'start'); sNum(g,xx+28,cy,0,a*c,b*d,C.orangeD,26);
+  }
+  const cell=F(1,b*d);
+  const dim=(o,w)=> o.a===0 ? `${o.w} Ganze in der ${w}` : `${opHTML(o)} der ${w}`;
+  if(step===0) return `Ein Quadrat ist ein Ganzes. <b>Blau</b>: ${dim(t.x,'Breite')}. <b>Grün</b>: ${dim(t.y,'Höhe')}. Wo sich beide überlappen, steckt das Produkt.`;
+  if(step===1) return `Das Raster teilt jedes Ganze in ${b} · ${d} = <b>${b*d} gleich große Kästchen</b>. Jedes Kästchen ist ${cell} groß.`;
+  return `Die Überlappung (orange) besteht aus ${a} · ${c} = <b>${a*c} Kästchen</b> zu je ${cell}, zusammen also ${F(a*c,b*d)}.`;
+}
+
+function visDiv(g,t){
+  const step=t.step, a=N(t.x), b=t.x.b, c=N(t.y), d=t.y.b, h=lcm(b,d), A=a*h/b, Cc=c*h/d;
+  const xv=a/b, yv=c/d, k=Math.floor(A/Cc), rem=A-k*Cc;
+  const U=ceil(Math.max(xv, (rem? k+1 : k)*yv, yv)), u=Math.min(230,520/U), x0=130, H=52, Y=[30,150], ref=step>=1;
+  bar(g,x0,Y[0],u,H,ceil(xv), ref?h:b, kk=>kk<(ref?A:a)?C.blueF:null, ref&&h!==b?b:0);
+  sNum(g,112,Y[0]+H/2,t.x.w,t.x.a,t.x.b,C.blue,26,'end');
+  sNum(g,112,Y[1]+H/2,t.y.w,t.y.a,t.y.b,C.greenD,26,'end');
+  sText(g,22,Y[1]+H/2+10,':',C.ink,34);
+  if(step<2){
+    bar(g,x0,Y[1],u,H,ceil(yv), ref?h:d, kk=>kk<(ref?Cc:c)?C.greenF:null, ref&&h!==d?d:0);
+  } else {
+    // Hilfslinie Ende des Dividenden
+    const ex=x0+xv*u;
+    el('line',{x1:ex,y1:Y[0]-8,x2:ex,y2:Y[1]+H+10,stroke:C.blue,'stroke-width':2.5,'stroke-dasharray':'6 5'},g);
+    for(let i=0;i<k;i++){
+      const xx=x0+i*yv*u, ww=yv*u;
+      el('rect',{x:xx+4,y:Y[1]+4,width:ww,height:H,fill:C.ink},g);
+      el('rect',{x:xx,y:Y[1],width:ww,height:H,fill:i%2?C.greenF2:C.greenF,stroke:C.ink,'stroke-width':3},g);
+      for(let j=1;j<Cc;j++){ const lx=xx+j*u/h; el('line',{x1:lx,y1:Y[1],x2:lx,y2:Y[1]+H,stroke:C.ink,'stroke-width':1,'stroke-opacity':.4,'stroke-dasharray':'4 3'},g); }
+      if(ww>=20) sText(g,xx+ww/2,Y[1]+H/2+9,String(i+1),C.ink,ww>=34?24:16);
+    }
+    if(rem){
+      const xx=x0+k*yv*u, ww=yv*u;
+      el('rect',{x:xx,y:Y[1],width:rem*u/h,height:H,fill:C.orangeF},g);
+      for(let j=1;j<Cc;j++){ const lx=xx+j*u/h; el('line',{x1:lx,y1:Y[1],x2:lx,y2:Y[1]+H,stroke:C.ink,'stroke-width':1,'stroke-opacity':.4,'stroke-dasharray':'4 3'},g); }
+      el('rect',{x:xx,y:Y[1],width:ww,height:H,fill:'none',stroke:C.ink,'stroke-width':2.5,'stroke-dasharray':'7 5'},g);
+      sNum(g,xx+rem*u/h/2,Y[1]+H+36,0,rem,Cc,C.orangeD,20,'middle');
+    }
+    const xx=x0+Math.max(xv,(rem?k+1:k)*yv)*u+18;
+    sText(g,xx,Y[1]+H/2+10,'=',C.ink,28,'start');
+    sNum(g,xx+26,Y[1]+H/2,0,A,Cc,C.ink);
+  }
+  if(step>=2){
+    let xx=x0+ceil(xv)*u+18; sText(g,xx,Y[0]+H/2+10,'=',C.ink,28,'start'); sNum(g,xx+26,Y[0]+H/2,0,A,h,C.blue);
+    if(step<2){ xx=x0+ceil(yv)*u+18; sText(g,xx,Y[1]+H/2+10,'=',C.ink,28,'start'); sNum(g,xx+26,Y[1]+H/2,0,Cc,h,C.greenD); }
+  }
+  if(step===0) return `Die Frage beim Dividieren: <b>Wie oft passt</b> der grüne Streifen ${opHTML(t.y)} in den blauen Streifen ${opHTML(t.x)}?`;
+  if(step===1) return `${b===d?'Beide Brüche haben schon':'Beide werden in'} <b>${h}tel</b>${b===d?'':' geteilt'}. Zähle die Teile: Wie oft passen die grünen Teile in die blauen?`;
+  const parts=[]; if(k) parts.push(`<b>${k}-mal</b> ganz`); if(rem) parts.push(`noch ${F(rem,Cc)} eines Streifens`);
+  return `Der grüne Streifen passt ${parts.join(' und ')}. Also ${A} : ${Cc} = ${F(A,Cc)}.`;
+}
+
+/* ================= Steuerung ================= */
+function showOp(op){
+  st.op=op;
+  document.querySelectorAll('.tab').forEach(b=>{ const on=b.dataset.op===op; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1; });
+  if(!st.task[op]){ st.task[op]=gen(op,st.lvl[op]); st.count[op]=1; }
+  renderTask();
+}
+function setVis(on){
+  st.vis=on;
+  $('vis-toggle').setAttribute('aria-checked',on);
+  $('vis-state').textContent=on?'eingeschaltet':'ausgeschaltet';
+  $('main').classList.toggle('novis',!on);
+  renderVis(); renderSteps();
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showOp(b.dataset.op)));
+$('vis-toggle').addEventListener('click',()=>setVis(!st.vis));
+$('btn-check').addEventListener('click',check);
+$('btn-new').addEventListener('click',newTask);
+$('btn-solve').addEventListener('click',showSolution);
+$('mixed-req').addEventListener('change',e=>{ st.mixed=e.target.checked; const t=cur(); if(!t.done) renderTask(); });
+$('inter').addEventListener('change',e=>{ st.inter=e.target.checked; renderTask(); });
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input')||e.metaKey||e.ctrlKey||e.altKey) return;
+  const i=['1','2','3','4'].indexOf(e.key);
+  if(i>=0){ showOp(ORDER[i]); return; }
+  if(e.key==='v'||e.key==='V') setVis(!st.vis);
+  if(e.key==='n'||e.key==='N') newTask();
+  if(e.key==='Enter' && cur().done){ e.preventDefault(); newTask(); }
+});
+/* Bühne an das Gerät anpassen: Querformat 1400 px breit, Hochformat (iPad) 1000 px breit.
+   Die Höhe wächst mit dem Seitenverhältnis, damit kein Rand frei bleibt. */
+let lastW=0;
+function fit(){
+  const wr=$('wrap'), iw=wr.clientWidth, ih=wr.clientHeight;
+  // Bildschirmtastatur (iPad): nur die Höhe ändert sich -> nicht neu skalieren
+  if(iw===lastW && document.activeElement && document.activeElement.matches('input')) return;
+  lastW=iw;
+  const portrait = ih>iw*1.05;
+  document.body.classList.toggle('portrait',portrait);
+  const W = portrait ? 1000 : 1400, minH = portrait ? 1100 : 700;
+  let H = W*ih/iw, s = iw/W;
+  if(H<minH){ H=minH; s=Math.min(iw/W, ih/H); }
+  const st_=$('stage').style;
+  st_.setProperty('--w',W+'px'); st_.setProperty('--h',H+'px'); st_.setProperty('--s',s);
+  st_.setProperty('--x',(iw-W*s)/2+'px'); st_.setProperty('--y',(ih-H*s)/2+'px');
+  if(cur()) renderVis();
+}
+addEventListener('resize',fit);
+addEventListener('orientationchange',()=>setTimeout(fit,150));
+showOp('add');
+fit();
+</script>
+</body>
+</html>
