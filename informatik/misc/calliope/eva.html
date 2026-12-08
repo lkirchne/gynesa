@@ -148,6 +148,18 @@ table.loesung .icobox .ico{width:22px;height:22px}
 .karte{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:26px 30px;text-align:center;max-width:620px;width:100%}
 .ring{width:110px;height:110px;margin:0 auto;border-radius:50%;background:var(--green);border:3px solid var(--ink);display:grid;place-items:center;animation:puls 1.6s ease-in-out infinite}
 .ring svg{width:60px;height:60px}
+.teil{flex-wrap:wrap}
+.teil.hilfe-falsch{border-color:var(--orange-d);box-shadow:0 3px 0 var(--orange-d)}
+.tipp{flex-basis:100%;margin:4px 2px 2px;padding:8px 12px;border-left:5px solid var(--orange);border-radius:8px;background:var(--orange-l);font:500 16px/1.4 var(--sans);color:var(--ink)}
+.tipp.gut{border-left-color:var(--green-d);background:var(--green-l)}
+.tipp b{color:var(--ink)}
+.hilfemarke{display:inline-block;margin-left:8px;padding:2px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--orange-l);font:600 14px/1.4 var(--display);vertical-align:middle}
+.zone{fill:rgba(255,142,0,.18);stroke:#FF8E00;stroke-width:2;stroke-dasharray:4 3;animation:zpuls 1.4s ease-in-out infinite}
+@keyframes zpuls{0%,100%{opacity:1}50%{opacity:.45}}
+#s-gruen.mithilfe{background:#D3E7A4}
+#s-gruen.mithilfe .ring{background:#EEF6DA;animation:none}
+#s-gruen.mithilfe .mh{display:inline-block;margin-top:8px;padding:4px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;font:600 18px/1.3 var(--display)}
+#s-gruen .mh{display:none}
 @keyframes puls{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .karte h2{font:700 40px/1.1 var(--display);margin:14px 0 2px}
 .karte .gname{font:600 30px/1.2 var(--display);color:var(--blue)}
@@ -244,7 +256,8 @@ footer a{color:var(--blue);text-decoration:none;font-weight:600}
 <section class="screen" id="s-gruen">
   <div class="karte">
     <div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="#0E2238" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h2>Bestanden!</h2>
+    <h2 id="g-titel">Bestanden!</h2>
+    <div class="mh">mit geführter Hilfe</div>
     <div class="gname" id="g-name"></div>
     <div class="meta" id="g-meta"></div>
     <div class="live" id="g-live"></div>
@@ -264,7 +277,8 @@ footer a{color:var(--blue);text-decoration:none;font-weight:600}
 "use strict";
 /* ===== Einstellungen ===== */
 var WARTEZEITEN = [15, 20, 30]; // Sekunden nach dem 1., 2., 3. Fehler; danach bleibt es beim letzten Wert
-var SPEICHER = "calliope-selbsttest-v8";
+var SPEICHER = "calliope-selbsttest-v9";
+var HILFE_AB = 3; // nach so vielen Fehlversuchen: geführte Hilfe statt Wartezeit
 var ANZAHL_E = 3, ANZAHL_A = 3;  // so viele Bauteile müssen mindestens gewählt werden
 
 /* Icons wie auf dem Arbeitsblatt (viewBox 32 x 32) */
@@ -311,12 +325,45 @@ var LOESUNG = [
  [5,"laut","Lautsprecher",0,0,1],[6,"rgb","RGB-LED",0,0,1],[7,"motor","Motor-Anschlüsse",0,0,1],[8,"funk","Funk und Bluetooth",1,0,1],
  [9,"temp","Temperatursensor",1,0,0],[10,"speicher","Speicher",0,1,0],[11,"cpu","Prozessor (CPU)",0,1,0],
  [12,"lage","Bewegungssensor und Kompass",1,0,0],[13,"touch","Touch-Pins (0 bis 3)",1,0,0]];
+/* Denkanstöße für die geführte Hilfe: kein Vorsagen, sondern eine Frage zum Bauteil */
+var TIPP_ART = {
+ mikro:"Das Mikrofon hört zu. Kommt über das Mikrofon etwas <b>in</b> die Calliope hinein oder <b>aus</b> ihr heraus?",
+ taster:"Wer macht hier etwas: Du drückst den Taster, oder die Calliope zeigt dir damit etwas?",
+ laut:"Der Lautsprecher macht Töne. Nimmt er etwas auf, oder gibt er etwas an dich ab?",
+ rgb:"Die RGB-LED leuchtet. Wohin geht das Licht: in die Calliope hinein oder zu dir?",
+ motor:"An die Motor-Anschlüsse kommt ein Motor. Wer gibt hier den Befehl, und wer bewegt sich?",
+ temp:"Der Temperatursensor misst, wie warm es ist. Kann er dir die Temperatur selbst zeigen?",
+ cpu:"Der Prozessor rechnet im Inneren. Kommt dort etwas herein oder heraus, oder wird dort etwas <b>verarbeitet</b>? Ein zweites Tippen auf einen Knopf wählt ihn wieder ab.",
+ speicher:"Der Speicher merkt sich das Programm. Ist das wirklich Eingabe oder Ausgabe? Ein zweites Tippen auf einen Knopf wählt ihn wieder ab.",
+ lage:"Der Bewegungssensor merkt, wenn du die Calliope kippst oder schüttelst. Wer bekommt hier eine Information?",
+ touch:"Die Touch-Pins spüren, wenn du sie berührst. Wer gibt hier etwas: du oder die Calliope?"
+};
+var TIPP_ORT = {
+ "USB-Anschluss":"Ganz oben in der Mitte. Dort steckt das Kabel.",
+ "LED-Matrix":"Die vielen kleinen Lämpchen in der Mitte.",
+ "Mikrofon":"Rechts neben den Lämpchen. Achte auf das kleine Mikrofon-Zeichen.",
+ "Taster A":"Schau auf die Buchstaben neben den Knöpfen.",
+ "Taster B":"Schau auf die Buchstaben neben den Knöpfen.",
+ "Lautsprecher":"Rechts unten. Achte auf das Noten-Zeichen.",
+ "RGB-LED":"Unter den Lämpchen. Achte auf das Zeichen mit den drei Kreisen.",
+ "Motor-Anschlüsse":"Eine kurze Reihe goldener Löcher unter der RGB-LED.",
+ "Funk und Bluetooth":"Funk und Bluetooth stecken in einem Chip. Welcher Chip rechnet und funkt?",
+ "Temperatursensor":"Der Temperatursensor steckt in einem Chip. Welcher Chip ist das Gehirn der Calliope?",
+ "Prozessor (CPU)":"Der große schwarze Chip, der schräg auf der Platine sitzt.",
+ "Speicher":"Der Speicher steckt mit im Prozessor, dem großen schrägen Chip.",
+ "Bewegungssensor und Kompass":"Ein kleiner schwarzer Chip. Achte auf das runde Kompass-Zeichen.",
+ "Touch-Pin 0":"Die großen goldenen Ringe sind die Pins. Achte auf die kleine Zahl daneben.",
+ "Touch-Pin 1":"Die großen goldenen Ringe sind die Pins. Achte auf die kleine Zahl daneben.",
+ "Touch-Pin 2":"Die großen goldenen Ringe sind die Pins. Achte auf die kleine Zahl daneben.",
+ "Touch-Pin 3":"Die großen goldenen Ringe sind die Pins. Achte auf die kleine Zahl daneben."
+};
+function kaertchenNr(id){for(var i=0;i<LOESUNG.length;i++)if(LOESUNG[i][1]===id)return LOESUNG[i][0];}
 function teil(id){for(var i=0;i<TEILE.length;i++)if(TEILE[i].id===id)return TEILE[i];}
 /* Beim Zeigen auf der Platine: bei Taster und Touch-Pins wird genau einer zufällig abgefragt */
 function ziel(id){var t=teil(id);if(!t.v)return {name:t.name,ico:id,z:t.z};return t.v[(runde.variante&&runde.variante[id])||0];}
 
 /* ===== Speicher (darf fehlen) ===== */
-var st={name:"",fehler:0,sperreBis:0,bestanden:false,verglichen:false,zeit:0,antworten:[],letzteWahl:{},fehlertext:[],weiter:"neu",runde:null};
+var st={name:"",fehler:0,hilfe:false,sperreBis:0,bestanden:false,verglichen:false,zeit:0,antworten:[],letzteWahl:{},fehlertext:[],weiter:"neu",runde:null};
 function laden(){try{var s=localStorage.getItem(SPEICHER);if(s)st=Object.assign(st,JSON.parse(s));}catch(e){}}
 function sichern(){try{localStorage.setItem(SPEICHER,JSON.stringify(st));}catch(e){}}
 try{if(/[?&]reset=1/.test(location.search)){localStorage.removeItem(SPEICHER);history.replaceState(null,"",location.pathname);}}catch(e){}
@@ -340,8 +387,11 @@ function setzeName(){if(st.name){$("namechip").hidden=false;$("namechip").textCo
 var runde=null; // {wahl:{id:{E:bool,A:bool}}, reihe:[ids], orte:{id:[x,y]}, aktiv:index}
 
 function neueRunde(){runde={wahl:{},reihe:[],orte:{},aktiv:0};baueWahl();zeige("s-wahl");}
+function hilfeWahl(){runde={wahl:JSON.parse(JSON.stringify(st.letzteWahl||{})),reihe:[],orte:{},aktiv:0,warFalsch:{}};baueWahl();zeige("s-wahl");}
+function falschGewaehlt(id){var t=teil(id),w=runde.wahl[id];return !!w&&((w.E&&!t.E)||(w.A&&!t.A));}
 function baueWahl(){
-  $("wahl-auftrag").textContent="Wähle mindestens "+zahl(ANZAHL_E)+" für die Eingabe und mindestens "+zahl(ANZAHL_A)+" für die Ausgabe. Ein Bauteil darf auch beides sein. Ob es stimmt, erfährst du erst nach „Weiter“.";
+  if(st.hilfe){$("wahl-auftrag").innerHTML="<b>Jetzt mit Hilfe:</b> Bei den orange markierten Bauteilen stimmt etwas nicht. Lies die Frage, schau auf dein Blatt und auf die echte Calliope und ändere deine Auswahl. Du brauchst weiter mindestens "+zahl(ANZAHL_E)+" für die Eingabe und "+zahl(ANZAHL_A)+" für die Ausgabe.";}
+  else $("wahl-auftrag").textContent="Wähle mindestens "+zahl(ANZAHL_E)+" für die Eingabe und mindestens "+zahl(ANZAHL_A)+" für die Ausgabe. Ein Bauteil darf auch beides sein. Ob es stimmt, erfährst du erst nach „Weiter“.";
   var box=$("teilliste");box.innerHTML="";
   mischen(TEILE).forEach(function(t){
     var d=document.createElement("div");d.className="teil";d.dataset.id=t.id;
@@ -362,15 +412,24 @@ function aktualisiereWahl(){
   $("z-e").textContent=e;$("z-a").textContent=a;
   document.querySelectorAll("#teilliste .teil").forEach(function(d){
     var w=runde.wahl[d.dataset.id];d.classList.toggle("gewaehlt",!!w);
+    if(st.hilfe){
+      var id=d.dataset.id,f=falschGewaehlt(id),alt=d.querySelector(".tipp");if(alt)alt.remove();
+      if(f)runde.warFalsch[id]=true;
+      d.classList.toggle("hilfe-falsch",f);
+      if(f||runde.warFalsch[id]){var tp=document.createElement("div");tp.className="tipp"+(f?"":" gut");
+        tp.innerHTML=f?(TIPP_ART[id]||"Schau noch einmal genau hin.")+" Schau auch auf Kärtchen "+kaertchenNr(id)+" auf deinem Blatt.":"Stimmt jetzt.";d.appendChild(tp);}
+    }
     d.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",(w&&w[b.dataset.w])?"true":"false");});
   });
-  $("b-weiter").disabled=!(e>=ANZAHL_E&&a>=ANZAHL_A);
+  var offen=st.hilfe&&Object.keys(runde.wahl).some(falschGewaehlt);
+  $("b-weiter").disabled=!(e>=ANZAHL_E&&a>=ANZAHL_A)||offen;
 }
 function artKl(w){return w.E&&w.A?"EA":(w.E?"E":"A");}
 function artText(w){return w.E&&w.A?"Eingabe und Ausgabe":(w.E?"Eingabe":"Ausgabe");}
 function fehlversuch(zeilen,weiter){
   st.fehler++;
-  st.sperreBis=Date.now()+WARTEZEITEN[Math.min(st.fehler,WARTEZEITEN.length)-1]*1000;
+  if(st.fehler>=HILFE_AB)st.hilfe=true;
+  st.sperreBis=st.hilfe?0:Date.now()+WARTEZEITEN[Math.min(st.fehler,WARTEZEITEN.length)-1]*1000;
   st.letzteWahl=runde.wahl;st.fehlertext=zeilen;st.weiter=weiter||"neu";st.runde=(weiter==="orte")?runde:null;
   sichern();zeigeSperre();
 }
@@ -395,7 +454,9 @@ function baueChips(){
 }
 function aktualisierePlatz(){
   var id=runde.reihe[runde.aktiv];
-  $("platz-auftrag").innerHTML=id?(runde.orte[id]?'<b>'+esc(ziel(id).name)+'</b> neu setzen: Tippe die richtige Stelle an.':'Tippe auf der Calliope an, wo <b>'+esc(ziel(id).name)+'</b> liegt.'):'Alles gesetzt. Schau noch einmal, dann tippe auf „Prüfen“.';
+  var tipp="";
+  if(st.hilfe&&id&&runde.miss&&runde.miss[id]){tipp='<div class="tipp">Noch nicht. '+esc(TIPP_ORT[ziel(id).name]||"Schau auf die echte Calliope.")+(runde.miss[id]>=2?" Der markierte Bereich hilft dir.":"")+'</div>';}
+  $("platz-auftrag").innerHTML=(st.hilfe?'<span class="hilfemarke">mit Hilfe</span> ':'')+tipp+(id?(runde.orte[id]?'<b>'+esc(ziel(id).name)+'</b> neu setzen: Tippe die richtige Stelle an.':'Tippe auf der Calliope an, wo <b>'+esc(ziel(id).name)+'</b> liegt.'):'Alles gesetzt. Schau noch einmal, dann tippe auf „Prüfen“.');
   document.querySelectorAll("#chips .pchip").forEach(function(c,i){c.classList.toggle("aktiv",i===runde.aktiv);c.classList.toggle("gesetzt",!!runde.orte[runde.reihe[i]]);});
   zeichneMarker();
   $("b-pruefen").disabled=Object.keys(runde.orte).length!==runde.reihe.length;
@@ -411,6 +472,10 @@ svg.addEventListener("click",function(ev){
   runde.reihe.forEach(function(rid,i){var o=runde.orte[rid];if(o&&getroffen<0&&Math.pow(o[0]-q.x,2)+Math.pow(o[1]-q.y,2)<=64)getroffen=i;});
   if(getroffen>=0&&getroffen!==runde.aktiv){runde.aktiv=getroffen;zeichneMarker();aktualisierePlatz();return;}
   var id=runde.reihe[runde.aktiv];if(!id)return;
+  if(st.hilfe&&!trifft(ziel(id),q.x,q.y)){
+    runde.miss=runde.miss||{};runde.miss[id]=(runde.miss[id]||0)+1;
+    zeichneMarker();aktualisierePlatz();return;
+  }
   runde.orte[id]=[q.x,q.y];
   var n=-1;for(var i=0;i<runde.reihe.length;i++){if(!runde.orte[runde.reihe[i]]){n=i;break;}}
   runde.aktiv=(n===-1)?runde.reihe.length:n;
@@ -418,6 +483,12 @@ svg.addEventListener("click",function(ev){
 });
 function zeichneMarker(){
   markerG.innerHTML="";
+  var aid=runde.reihe[runde.aktiv];
+  if(st.hilfe&&aid&&runde.miss&&runde.miss[aid]>=2&&!runde.orte[aid]){
+    var z=ziel(aid).z[0],cx,cy,r;
+    if(z[0]==="c"){cx=z[1];cy=z[2];r=z[3]+8;}else{cx=(z[1]+z[3])/2;cy=(z[2]+z[4])/2;r=Math.max(z[3]-z[1],z[4]-z[2])/2+8;}
+    var c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("class","zone");c.setAttribute("cx",cx);c.setAttribute("cy",cy);c.setAttribute("r",r);markerG.appendChild(c);
+  }
   runde.reihe.forEach(function(id,i){
     var o=runde.orte[id];if(!o)return;
     var g=document.createElementNS("http://www.w3.org/2000/svg","g");
@@ -464,6 +535,13 @@ function zeigeSperre(){
     return '<div class="fb '+(z.ok?"ok":"err")+'"><span class="ic">'+(z.ok?"✓":"!")+'</span><span>'+esc(z.t)+'</span></div>';}).join("");
   zeigeAuswahl(st.letzteWahl);
   clearInterval(tick);
+  if(st.hilfe){
+    $("fehlerliste").innerHTML+='<div class="fb"><span class="ic">?</span><span>Du hast es '+st.fehler+'-mal versucht. Jetzt gehst du die Fehler mit Hilfe durch: Du bekommst zu jedem Fehler eine Frage und verbesserst selbst.</span></div>';
+    $("falsch-hinweis").textContent="Halte dein Arbeitsblatt und die echte Calliope bereit.";
+    $("uhr").hidden=true;$("b-neu").disabled=false;$("b-neu").textContent="Mit Hilfe weitermachen";
+    return;
+  }
+  $("uhr").hidden=false;$("falsch-hinweis").textContent="Schau auf dein Arbeitsblatt und auf die echte Calliope.";
   function upd(){
     var rest=Math.max(0,Math.ceil((st.sperreBis-Date.now())/1000));
     $("uhr").textContent=Math.floor(rest/60)+":"+("0"+(rest%60)).slice(-2);
@@ -476,7 +554,8 @@ function zeigeSperre(){
 }
 $("b-neu").addEventListener("click",function(){
   if(Date.now()<st.sperreBis)return;
-  if(st.weiter==="orte"&&st.runde){runde=st.runde;st.runde=null;st.weiter="neu";sichern();baueChips();zeichneMarker();zeige("s-platz");}
+  if(st.weiter==="orte"&&st.runde){runde=st.runde;runde.miss={};st.runde=null;st.weiter="neu";sichern();baueChips();zeichneMarker();zeige("s-platz");}
+  else if(st.hilfe)hilfeWahl();
   else neueRunde();
 });
 
@@ -499,8 +578,10 @@ function zweistellig(n){return("0"+n).slice(-2);}
 function zeigeGruen(){
   zeige("s-gruen");
   $("g-name").textContent=st.name;
+  $("s-gruen").classList.toggle("mithilfe",!!st.hilfe);
+  $("g-titel").textContent=st.hilfe?"Geschafft!":"Bestanden!";
   var d=new Date(st.zeit),v=st.fehler+1;
-  $("g-meta").textContent="bestanden um "+zweistellig(d.getHours())+":"+zweistellig(d.getMinutes())+" Uhr im "+v+". Versuch · "+(st.anders===0?"Blatt stimmte schon":(st.anders===1?"1 Kärtchen verbessert":(st.anders>=6?"6 oder mehr Kärtchen verbessert":st.anders+" Kärtchen verbessert")));
+  $("g-meta").textContent=(st.hilfe?"geschafft um "+zweistellig(d.getHours())+":"+zweistellig(d.getMinutes())+" Uhr nach "+st.fehler+" Fehlversuchen":"bestanden um "+zweistellig(d.getHours())+":"+zweistellig(d.getMinutes())+" Uhr im "+v+". Versuch")+" · "+(st.anders===0?"Blatt stimmte schon":(st.anders===1?"1 Kärtchen verbessert":(st.anders>=6?"6 oder mehr Kärtchen verbessert":st.anders+" Kärtchen verbessert")));
   $("g-liste").innerHTML=(st.antworten||[]).map(function(a){return a&&a.id?'<li>'+ico(a.id)+esc(teil(a.id).name)+' · '+esc(a.art)+'</li>':'';}).join("");
   clearInterval(tick);
   function upd(){var n=new Date();$("g-live").textContent=zweistellig(n.getHours())+":"+zweistellig(n.getMinutes())+":"+zweistellig(n.getSeconds());}
@@ -516,7 +597,7 @@ $("b-start").addEventListener("click",function(){st.name=inp.value.trim();sicher
 setzeName();
 if(st.bestanden&&st.verglichen){zeigeGruen();}
 else if(st.bestanden){zeigeLoesung();}
-else if(st.name){if(Date.now()<st.sperreBis||(st.weiter==="orte"&&st.runde)){zeigeSperre();}else{neueRunde();}}
+else if(st.name){if(Date.now()<st.sperreBis||(st.weiter==="orte"&&st.runde)||st.hilfe){zeigeSperre();}else{neueRunde();}}
 else{zeige("s-start");}
 })();
 </script>
